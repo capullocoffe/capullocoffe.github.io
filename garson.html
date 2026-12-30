@@ -235,7 +235,11 @@
     .payLine.picked .step { background: var(--card); }
     .picks { min-width: 30px; text-align: center; font-size: 20px; font-weight: 700; }
     .payBox h4 { margin: 24px 0 4px; font-size: 16px; }
-    .payDone { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; font-variant-numeric: tabular-nums; }
+    .payInfo { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+    .payInfo div { font-weight: 400; line-height: 1.4; }
+    .payDone button { flex: none; }
+    .payDone + .payDone { border-top: 1px solid var(--border); }
+    .payDone { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px 0; font-variant-numeric: tabular-nums; }
     .payBox .closeDetail { margin-top: 18px; }
     .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
     .stat { padding: 11px 12px; border-radius: 8px; background: var(--card-2); }
@@ -1250,8 +1254,7 @@
         const key = lineKey(line), picked = () => sel.get(key) ?? 0;
         const row = el("div", "payLine");
         const label = el("div", "payName", line.name);
-        const total = ordered.find(i => lineKey(i) === key)?.qty ?? line.qty;
-        label.append(el("small", "", `tanesi ${money(line.price)}${total > line.qty ? ` · ${total} adetten ${total - line.qty} ödendi` : ""}`));
+        label.append(el("small", "", `tanesi ${money(line.price)}`));
         const left = leftBox(line.qty - picked());
         const step = d => { sel.set(key, Math.min(line.qty, Math.max(0, picked() + d))); sync(); };
         const minus = button("−", "btn-ghost step", () => step(-1));
@@ -1298,7 +1301,9 @@
         box.append(el("h4", "", "Alınan ödemeler"));
         for (const p of pays) {
           const row = el("div", "payDone");
-          row.append(el("span", "", `${formatTime(p.created_at)} · ${METHODS[p.method]} · ${money(p.amount)}`),
+          const info = el("div", "payInfo", `${formatTime(p.created_at)} · ${METHODS[p.method]} · ${money(p.amount)}`);
+          for (const i of Array.isArray(p.items) ? p.items : []) info.append(el("div", "", `${i.qty}x ${i.name}`));
+          row.append(info,
             button("Geri Al", "btn-ghost", () => undoPayment(p)));
           box.append(row);
         }

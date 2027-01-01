@@ -1687,6 +1687,8 @@
 
     // ---- Menü yönetimi ----
     const OPTIONS = { milk: "bitkisel süt", shot: "ekstra shot" };
+    // Fiyatını belirleyen ürün (option_for) yoksa o seçenek kapalıdır: panelde de görünmez, ürünlerdeki işareti saklı kalır
+    const optionOn = kind => menuData.some(m => m.option_for === kind);
     async function loadMenu() {
       const { data, error } = await sb.from("menu_items").select("*").order("sort");
       if (error) return $("menuList").replaceChildren(el("div", "card muted", "Menü okunamadı: " + errText(error)));
@@ -1706,6 +1708,9 @@
       const names = [...new Set(menuData.map(m => m.category))];
       if (!names.includes(menuCategory)) menuCategory = names[0] ?? null;
       $("categoryList").replaceChildren(...names.map(n => new Option(n, n)));
+      $("itemMilk").parentElement.hidden = !optionOn("milk");
+      $("itemShot").parentElement.hidden = !optionOn("shot");
+      document.querySelector(".optionSet").hidden = !optionOn("milk") && !optionOn("shot");
       const words = plain(menuQuery).split(/\s+/).filter(Boolean);
       $("menuCategories").replaceChildren(...names.map(name => {
         const button = el("button", !words.length && name === menuCategory ? "active" : "", name);
@@ -1738,7 +1743,7 @@
           }));
         card.append(head);
         if (m.sold_out) card.append(el("span", "soldTag", "Tükendi"));
-        const info = [m.ingredients, m.options?.length ? "Seçilebilir: " + m.options.map(o => OPTIONS[o]).join(", ") : "", m.option_for ? `Kahvelerdeki ${OPTIONS[m.option_for]} ücreti bu fiyattır` : ""];
+        const info = [m.ingredients, m.options?.some(optionOn) ? "Seçilebilir: " + m.options.filter(optionOn).map(o => OPTIONS[o]).join(", ") : "", m.option_for ? `Kahvelerdeki ${OPTIONS[m.option_for]} ücreti bu fiyattır` : ""];
         card.append(el("div", "muted", info.filter(Boolean).join(" · ")), actions);
         return card;
       }));

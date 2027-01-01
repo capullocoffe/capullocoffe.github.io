@@ -83,6 +83,10 @@
     #statusLine { padding: 0 8px; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
     #statusLine.bad { padding: 10px 12px; border-radius: 8px; background: var(--danger); color: #fff; font-size: 15px; font-weight: 600; }
     #soundBtn.needTap { background: var(--accent) !important; color: var(--on-accent) !important; }
+    /* Giriş yapılamasa da görünür */
+    #support { display: block; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text); text-decoration: none; line-height: 1.3; }
+    #support span { display: block; color: var(--muted); font-size: 13px; }
+    #support strong { font-size: 17px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
     #toolbar { display: grid; gap: 2px; }
     #toolbar .btn-ghost { min-height: 40px; padding: 8px; background: transparent; border-color: transparent; color: var(--muted); }
     #toolbar .btn-ghost:hover { background: var(--card-2); color: var(--text); }
@@ -162,6 +166,8 @@
     .items.cancellable li { grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; padding: 1px 0; }
     .items.bill li { grid-template-columns: 32px minmax(0, 1fr) auto; }
     .items.bill small, .payName small { display: block; margin-top: 1px; color: var(--muted); font-size: 13px; font-weight: 400; }
+    .items .opts { display: block; margin-top: 2px; color: var(--new); font-size: 15px; font-weight: 700; }
+    [data-theme="krem"] .items .opts { color: var(--accent); }
     .lineTotal { font-size: 14px; white-space: nowrap; }
     .seatBody { container-type: inline-size; }
     @container (max-width: 180px) { /* dar masada tutar, ürün adının altına iner */
@@ -262,6 +268,10 @@
     #itemForm { display: grid; grid-template-columns: 1fr 1.6fr .7fr; gap: 16px; margin-top: 14px; }
     #formTitle, #itemForm .actions, #itemForm .wide { grid-column: 1 / -1; }
     #formTitle { font-size: 19px; }
+    .optionSet { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 0; padding: 0; border: 0; }
+    .optionSet legend { padding: 0; font-size: 14px; font-weight: 600; }
+    .optionSet label { display: flex; align-items: center; gap: 9px; min-height: 44px; cursor: pointer; }
+    .optionSet input { width: 22px; min-height: 22px; height: 22px; margin: 0; padding: 0; accent-color: var(--accent); }
     #itemForm .actions button { flex: 0 1 150px; }
     #menuCategories { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
     #menuCategories button { background: transparent; color: var(--text); border-color: var(--border); }
@@ -443,6 +453,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H10M15 8l4 4-4 4M19 12H9.5"/></svg>Çıkış
         </button>
       </div>
+      <a id="support" href="tel:+905550969596"><span>Yardım ve destek</span><strong>0555 096 95 96</strong></a>
       <button type="button" class="btn-ghost" id="installBtn" hidden>Uygulamayı Yükle</button>
     </div>
   </aside>
@@ -488,6 +499,11 @@
           <label class="field">Ürün adı<input id="itemName" maxlength="60" required /></label>
           <label class="field">Fiyat (TL)<input id="itemPrice" type="number" min="0" max="100000" step="1" required /></label>
           <label class="field wide">İçindekiler<input id="itemIngredients" maxlength="200" /></label>
+          <fieldset class="wide optionSet">
+            <legend>Müşteri neyi seçebilsin?</legend>
+            <label><input type="checkbox" id="itemMilk" />Bitkisel süt</label>
+            <label><input type="checkbox" id="itemShot" />Ekstra shot</label>
+          </fieldset>
           <div class="row actions">
             <button class="btn-ok" id="saveItemBtn">Kaydet</button>
             <button type="button" class="btn-ghost" id="cancelEditBtn">Vazgeç</button>
@@ -1052,7 +1068,9 @@
       const list = el("ul", "items" + (onCancel ? " cancellable" : ""));
       list.append(...items.map(i => {
         const line = el("li");
-        line.append(el("span", "qty", `${i?.qty ?? "?"}x`), " ", el("span", "name", i?.name ?? "?"));
+        const name = el("span", "name", i?.base ?? i?.name ?? "?");
+        if (i?.opts) name.append(el("span", "opts", i.opts)); // süt ve shot seçimi gözden kaçmasın
+        line.append(el("span", "qty", `${i?.qty ?? "?"}x`), " ", name);
         if (onCancel) line.append(crossButton(`${i?.name ?? "Ürün"} iptal et`, b => onCancel(i, b)));
         return line;
       }));
@@ -1668,6 +1686,7 @@
     }
 
     // ---- Menü yönetimi ----
+    const OPTIONS = { milk: "bitkisel süt", shot: "ekstra shot" };
     async function loadMenu() {
       const { data, error } = await sb.from("menu_items").select("*").order("sort");
       if (error) return $("menuList").replaceChildren(el("div", "card muted", "Menü okunamadı: " + errText(error)));
@@ -1712,14 +1731,15 @@
             await loadMenu();
           }),
           smallButton("Sil", "btn-ghost", async () => {
-            if (!await ask({ title: m.name + " menüden silinsin mi?", ok: "Sil", danger: true })) return;
+            if (!await ask({ title: m.name + " menüden silinsin mi?", message: m.option_for ? `Bu ürün silinirse müşteriler ${OPTIONS[m.option_for]} seçemez.` : "", ok: "Sil", danger: true })) return;
             ensure(await sb.from("menu_items").delete().eq("id", m.id).select("id"));
             if (editingId === m.id) editItem(null);
             await loadMenu();
           }));
         card.append(head);
         if (m.sold_out) card.append(el("span", "soldTag", "Tükendi"));
-        card.append(el("div", "muted", m.ingredients), actions);
+        const info = [m.ingredients, m.options?.length ? "Seçilebilir: " + m.options.map(o => OPTIONS[o]).join(", ") : "", m.option_for ? `Kahvelerdeki ${OPTIONS[m.option_for]} ücreti bu fiyattır` : ""];
+        card.append(el("div", "muted", info.filter(Boolean).join(" · ")), actions);
         return card;
       }));
       if (!visible.length && menuData.length) $("menuList").replaceChildren(el("div", "card muted", "Aramanızla eşleşen ürün yok."));
@@ -1737,6 +1757,8 @@
       $("itemPrice").value = item?.price ?? "";
       $("itemCategory").value = item?.category ?? "";
       $("itemIngredients").value = item?.ingredients ?? "";
+      $("itemMilk").checked = Boolean(item?.options?.includes("milk"));
+      $("itemShot").checked = Boolean(item?.options?.includes("shot"));
       $("formTitle").textContent = item ? "Ürünü düzenle: " + item.name : "Yeni ürün ekle";
       showForm(Boolean(item));
       if (item) window.scrollTo(0, 0);
@@ -1755,6 +1777,7 @@
         name: $("itemName").value.trim(),
         price: Number($("itemPrice").value),
         ingredients: $("itemIngredients").value.trim(),
+        options: [$("itemMilk").checked && "milk", $("itemShot").checked && "shot"].filter(Boolean),
       };
       const valid = (n) => Number.isInteger(n) && n >= 0;
       if (!row.category || !row.name || $("itemPrice").value === "" || !valid(row.price))
@@ -1865,7 +1888,7 @@
       const byDay = groupBy(rows, o => Math.max(0, ago(o)));
       const qtys = list => {
         const map = new Map();
-        for (const o of list) for (const i of itemsOf(o)) map.set(i.name, (map.get(i.name) || 0) + (Number(i.qty) || 0));
+        for (const o of list) for (const i of itemsOf(o)) map.set(i.base ?? i.name, (map.get(i.base ?? i.name) || 0) + (Number(i.qty) || 0));
         return map;
       };
       const top = map => [...map].sort((a, b) => b[1] - a[1]);
@@ -1887,7 +1910,7 @@
 
       const pairs = new Map();
       for (const o of rows) {
-        const names = [...new Set(itemsOf(o).map(i => i.name))].sort();
+        const names = [...new Set(itemsOf(o).map(i => i.base ?? i.name))].sort();
         names.forEach((a, i) => names.slice(i + 1).forEach(b => pairs.set(`${a} + ${b}`, (pairs.get(`${a} + ${b}`) || 0) + 1)));
       }
       const pair = top(pairs)[0];

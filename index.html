@@ -543,6 +543,37 @@
     };
     const HOUR = 3600000;
 
+    // ---- Arıza bildirimi: yönetici paneline düşer. İnternet yoksa saklanır, gelince gönderilir ----
+    const FAULT_KEY = "capullo-ariza-musteri";
+    let faultQueue = [], faultBusy = false;
+    try { faultQueue = JSON.parse(localStorage.getItem(FAULT_KEY)) || []; } catch {}
+    const saveFaults = () => { try { localStorage.setItem(FAULT_KEY, JSON.stringify(faultQueue)); } catch {} };
+    function reportFault(message, detail = "") {
+      if (faultQueue.length >= 20) return;
+      faultQueue.push([String(message).slice(0, 300), `${new Date().toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })} ${detail}`.slice(0, 1000)]);
+      saveFaults();
+      sendFaults();
+    }
+    async function sendFaults() {
+      if (faultBusy || !sb || !faultQueue.length || navigator.onLine === false) return;
+      faultBusy = true;
+      try {
+        while (faultQueue.length) {
+          const [message, detail] = faultQueue[0];
+          const { error } = await sb.rpc("capullo_log_error", { p_source: "musteri", p_message: message, p_detail: detail });
+          if (error) break; // sonra yeniden denenir
+          faultQueue.shift();
+          saveFaults();
+        }
+      } catch {} finally { faultBusy = false; }
+    }
+    // Yalnızca bu sayfanın kendi kod hataları; tarayıcı eklentileri sayılmaz
+    window.addEventListener("error", e => { if (e.message && e.filename?.split(/[?#]/)[0] === location.href.split(/[?#]/)[0]) reportFault("Sayfa hatası: " + e.message, "satır " + e.lineno); });
+    window.addEventListener("unhandledrejection", e => { if (e.reason instanceof TypeError && /fetch|network|load failed/i.test(e.reason.message) || e.reason?.name === "AbortError") return; reportFault("Sayfa hatası: " + (e.reason?.message || e.reason), ""); });
+    window.addEventListener("online", sendFaults);
+    setInterval(sendFaults, 60000);
+
+
     // Başlıklar büyük harfle yazılır; Türkçe harf içermeyen adlarda "i", "I" olur (Milkshake → MILKSHAKE)
     const capsLang = (node, text) => { node.lang = /[çğıöşüİ]/i.test(text) ? "tr" : "en"; return node; };
 
@@ -1129,6 +1160,7 @@
         console.error(error);
         // Hata göründüyse bile sipariş ulaşmış olabilir (yanıt yolda kaybolduysa)
         if (error.code !== "P0001" && await settlePending() === "yes") return showSent();
+        if (error.code !== "P0001") reportFault("Müşteri siparişi gönderilemedi", `${TABLE} · ${error.message || error}`);
         // P0001: veritabanının anlaşılır uyarısı (tükendi vb.)
         toast(error.code === "P0001" ? error.message : "Gönderilemedi, tekrar deneyin");
         loadMenu();
@@ -1154,6 +1186,7 @@
       document.getElementById("configBanner").classList.remove("hide");
     }
     loadMenu();
+    sendFaults();
     renderPlaced();
     checkExtras();
     setInterval(() => { if (!document.hidden) loadMenu(); }, 30000);

@@ -613,6 +613,36 @@
       catch { return String(error); }
     }
 
+    // ---- Arıza bildirimi: yönetici paneline düşer. İnternet yoksa saklanır, gelince gönderilir ----
+    const FAULT_KEY = "capullo-ariza-garson";
+    let faultQueue = [], faultBusy = false;
+    try { faultQueue = JSON.parse(localStorage.getItem(FAULT_KEY)) || []; } catch {}
+    const saveFaults = () => { try { localStorage.setItem(FAULT_KEY, JSON.stringify(faultQueue)); } catch {} };
+    function reportFault(message, detail = "") {
+      if (faultQueue.length >= 20) return;
+      faultQueue.push([String(message).slice(0, 300), `${new Date().toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })} ${detail}`.slice(0, 1000)]);
+      saveFaults();
+      sendFaults();
+    }
+    async function sendFaults() {
+      if (faultBusy || !sb || !faultQueue.length || navigator.onLine === false) return;
+      faultBusy = true;
+      try {
+        while (faultQueue.length) {
+          const [message, detail] = faultQueue[0];
+          const { error } = await sb.rpc("capullo_log_error", { p_source: "garson", p_message: message, p_detail: detail });
+          if (error) break; // sonra yeniden denenir
+          faultQueue.shift();
+          saveFaults();
+        }
+      } catch {} finally { faultBusy = false; }
+    }
+    // Yalnızca bu sayfanın kendi kod hataları; tarayıcı eklentileri sayılmaz
+    window.addEventListener("error", e => { if (e.message && e.filename?.split(/[?#]/)[0] === location.href.split(/[?#]/)[0]) reportFault("Sayfa hatası: " + e.message, "satır " + e.lineno); });
+    window.addEventListener("unhandledrejection", e => { if (e.reason instanceof TypeError && /fetch|network|load failed/i.test(e.reason.message) || e.reason?.name === "AbortError") return; reportFault("Sayfa hatası: " + (e.reason?.message || e.reason), ""); });
+    window.addEventListener("online", sendFaults);
+    setInterval(sendFaults, 60000);
+
     function enableAudio() {
       try {
         if (!audioCtx) {
@@ -688,11 +718,19 @@
         payments = [...(openPays.data ?? payments.filter(p => !p.closed_at)), ...(closedPays.data ?? (keep ? payments.filter(p => p.closed_at) : []))];
         loadedDay = day;
         render();
+        if (offlineSince) { // kısa kopmalar sayılmaz
+          const minutes = Math.round((Date.now() - offlineSince) / 60000);
+          if (minutes >= 1) reportFault("Garson paneli bağlantısı koptu", `${minutes} dakika sürdü`);
+          offlineSince = 0;
+        }
+        if (billError && !billFault) reportFault("Hesap bölümü okunamadı", errText(billError));
+        billFault = Boolean(billError);
         setStatusLine(notStaff ? NOT_STAFF : billError
           ? "Siparişler geliyor, hesap bölümü çalışmıyor (supabase-tamir.sql): " + errText(billError)
           : "Güncel · " + formatTime(new Date().toISOString()), Boolean(notStaff || billError));
       } catch (error) {
         console.error(error);
+        if (userId) offlineSince ||= Date.now();
         if (userId) setStatusLine("BAĞLANTI YOK, yeni siparişler görünmüyor olabilir. " + errText(error), true);
       }
     }
@@ -1088,7 +1126,7 @@
 
     const ZONES = [{ name: "Salon", count: 5, cols: 5 }, { name: "Bahçe", count: 12, cols: 5 }];
     const METHODS = { cash: "Nakit", card: "Kart", unknown: "Türü belirsiz" };
-    let payments = [], billStale = false;
+    let payments = [], billStale = false, billFault = false, offlineSince = 0;
     let payState = null; // açık ödeme penceresi: { table, sel: Map }
     const LATE_MINUTES = 10; // bu kadar dakikadır bekleyen sipariş kırmızı görünür
     let detailTable = null; // ayrıntı penceresi açık olan masa
@@ -1222,6 +1260,7 @@
         return true;
       } catch (error) {
         console.error(error);
+        if (error.code !== "P0001") reportFault(failText, errText(error));
         await notify(failText + ": " + errText(error));
         return false;
       } finally {
@@ -1676,6 +1715,7 @@
         } catch (error) {
           console.error(error);
           if (error.code !== "P0001" && pending && await arrived().catch(() => false)) return finish();
+          if (error.code !== "P0001") reportFault("Garson siparişi girilemedi", `${table} · ${errText(error)}`);
           notify("Sipariş girilemedi: " + errText(error));
         } finally {
           sending = false; send.textContent = "Siparişi Gir"; send.disabled = !cart.size;
@@ -2266,6 +2306,7 @@
       pollTimer = setInterval(refreshOrders, 20000);
       showSection();
       refreshOrders();
+      sendFaults();
       checkStaff();
       keepAwake();
     }
@@ -2277,7 +2318,7 @@
       wakeLock?.release().catch(() => {}); wakeLock = null;
       clearInterval(pollTimer);
       document.querySelectorAll(".overlay").forEach(x => x.remove()); detailTable = null;
-      liveChannel = null; userId = null; knownIds = null; orders = []; payments = []; payState = null; pickedDay = null; loadedDay = null; reportPicked = null; closeCalendars();
+      liveChannel = null; offlineSince = 0; userId = null; knownIds = null; orders = []; payments = []; payState = null; pickedDay = null; loadedDay = null; reportPicked = null; closeCalendars();
       $("menuList").replaceChildren();
       $("menuCategories").replaceChildren();
       menuData = [];

@@ -201,8 +201,12 @@
     .opt-row button { display: grid; gap: 2px; min-height: 60px; padding: 8px 10px; border: 2px solid transparent; background: var(--light); font-size: 16px; }
     .opt-row button small { font-size: 14px; font-weight: 400; }
     .opt-row button[aria-pressed="true"] { border-color: var(--deep); background: var(--cream); }
-    .opt-shot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .opt-shot .qty-box button { min-height: 46px; }
+    /* Sepette, kahvenin altında: ekstra shot */
+    .shot-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -4px 0 12px; padding: 6px 6px 6px 12px; border-radius: 10px; background: var(--light); font-size: 15px; font-weight: 600; }
+    .shot-row small { color: var(--muted); font-size: 14px; font-weight: 400; white-space: nowrap; }
+    .shot-row .qty-box { background: none; color: var(--text); box-shadow: none; }
+    .shot-row .qty-box button { min-height: 44px; }
+    .shot-row .qty-box button:disabled { opacity: .3; }
     .opt-add { width: 100%; min-height: 58px; margin-top: 22px; }
     .cart-name .opts { color: var(--accent); font-size: 15px; font-weight: 700; }
 
@@ -626,35 +630,21 @@
     const keysOf = id => Object.keys(cart).filter(key => key.split("~")[0] === id);
 
     function addItem(item) {
-      if (!choices(item).some(kind => !optionItem(kind).sold_out)) return changeQty(item.id, 1);
+      // Ekstra shot sepette eklenir; burada yalnızca süt sorulur
+      if (!choices(item).includes("milk") || optionItem("milk").sold_out) return changeQty(item.id, 1);
       const { body, close } = popup(item.name, money(item.price));
-      let milk = false, shot = 0;
+      let milk = false;
       const button = (className, text, onclick) => { const b = el("button", className, text); b.type = "button"; b.onclick = onclick; return b; };
-      const add = button("btn-ok opt-add", "", () => { close(); changeQty(cartKey(item.id, milk, shot), 1); });
-      const updates = [() => { add.textContent = `Sepete ekle · ${money(lineOf(cartKey(item.id, milk, shot))?.price ?? item.price)}`; }];
+      const add = button("btn-ok opt-add", "", () => { close(); changeQty(cartKey(item.id, milk, 0), 1); });
+      const updates = [() => { add.textContent = `Sepete ekle · ${money(lineOf(cartKey(item.id, milk, 0))?.price ?? item.price)}`; }];
       const sync = () => updates.forEach(update => update());
-      if (choices(item).includes("milk")) {
-        const option = optionItem("milk"), row = el("div", "opt-row");
-        const normal = button("", "Normal süt", () => { milk = false; sync(); }), plant = button("", option.name, () => { milk = true; sync(); });
-        normal.append(el("small", "", "Ek ücret yok"));
-        plant.append(el("small", "", option.sold_out ? "Tükendi" : "+" + money(option.price)));
-        plant.disabled = option.sold_out;
-        updates.push(() => { normal.setAttribute("aria-pressed", String(!milk)); plant.setAttribute("aria-pressed", String(milk)); });
-        row.append(normal, plant);
-        body.append(el("div", "opt-title", "Süt"), row);
-      }
-      if (choices(item).includes("shot")) {
-        const option = optionItem("shot"), row = el("div", "opt-shot"), box = el("div", "qty-box"), count = el("span", "qty-display", "0");
-        count.setAttribute("aria-live", "polite");
-        const step = d => { const old = shot; shot = Math.min(MAX_SHOT, Math.max(0, shot + d)); if (old !== shot) roll(count, String(shot), String(old), d > 0 ? "up" : "down"); sync(); };
-        const minus = button("", "−", () => step(-1)), plus = button("", "+", () => step(1));
-        minus.setAttribute("aria-label", "Ekstra shot azalt");
-        plus.setAttribute("aria-label", "Ekstra shot ekle");
-        updates.push(() => { minus.disabled = !shot; plus.disabled = option.sold_out || shot >= MAX_SHOT; });
-        box.append(minus, count, plus);
-        row.append(el("div", "muted", option.sold_out ? "Tükendi" : `Tanesi +${money(option.price)}`), box);
-        body.append(el("div", "opt-title", "Ekstra shot"), row);
-      }
+      const option = optionItem("milk"), row = el("div", "opt-row");
+      const normal = button("", "Normal süt", () => { milk = false; sync(); }), plant = button("", option.name, () => { milk = true; sync(); });
+      normal.append(el("small", "", "Ek ücret yok"));
+      plant.append(el("small", "", "+" + money(option.price)));
+      updates.push(() => { normal.setAttribute("aria-pressed", String(!milk)); plant.setAttribute("aria-pressed", String(milk)); });
+      row.append(normal, plant);
+      body.append(el("div", "opt-title", "Süt"), row);
       body.append(add);
       sync();
     }
@@ -683,7 +673,7 @@
       info.append(el("strong", "", item.name));
       if (query) info.append(el("div", "ingredients", item.category));
       if (item.ingredients) info.append(el("div", "ingredients", item.ingredients));
-      if (fromCard && !item.sold_out && choices(item).length) info.append(el("div", "opt-hint", choices(item).map(kind => kind === "milk" ? "Süt" : "shot").join(" ve ").replace(/^s/, "S") + " seçilebilir"));
+      if (fromCard && !item.sold_out && choices(item).includes("milk")) info.append(el("div", "opt-hint", "Süt seçilebilir"));
       info.append(el("span", "price", money(item.price)));
 
       const side = el("div", "item-side");
@@ -812,10 +802,10 @@
         const name = el("div", "cart-name");
         const dir = lastDir[key], was = qty + (dir === "up" ? -1 : 1);
         name.append(el("span", "", entry.item.name));
-        if (entry.opts) name.append(el("span", "opts", entry.opts));
+        if (entry.milk) name.append(el("span", "opts", optionItem("milk").name));
         name.append(roll(el("span", "muted"), money(qty * entry.price), was ? money(was * entry.price) : "", dir));
         line.append(name, stepper(entry.name, qty, dir, () => changeQty(key, 1), () => changeQty(key, -1)));
-        return [line];
+        return choices(entry.item).includes("shot") && !optionItem("shot").sold_out ? [line, shotRow(entry)] : [line];
       });
       document.getElementById("cartLines").replaceChildren(...lines);
       const dir = total === shown.total ? "" : total > shown.total ? "up" : "down";
@@ -825,10 +815,56 @@
       roll(document.getElementById("cartTotal"), money(total), money(shown.total), change);
       shown = { count, total };
       lastDir = {};
+      lastShot = null;
       document.getElementById("cartBar").setAttribute("aria-label", `Sepeti gör, ${count} ürün, ${money(total)}`);
       document.getElementById("cartBar").classList.toggle("hide", !count);
       renderSuggest();
       if (!count && MENU.length) closeCart();
+    }
+
+    // Sepette kahvenin altındaki satır. Her dokunuş tek bir bardağa bir shot ekler ya da çıkarır.
+    let lastShot = null; // { key, from }: yalnızca değişen sayı kayar
+    function shotRow(entry) {
+      const row = el("div", "shot-row"), label = el("div", "", "Ekstra shot "), box = el("div", "qty-box"), count = el("span", "qty-display");
+      label.append(el("small", "", "+" + money(optionItem("shot").price)));
+      const from = lastShot?.key === entry.key ? lastShot.from : entry.shot;
+      roll(count, String(entry.shot), String(from), from === entry.shot ? "" : entry.shot > from ? "up" : "down");
+      for (const [text, delta, verb] of [["−", -1, "çıkar"], ["+", 1, "ekle"]]) {
+        const b = el("button", "", text);
+        b.type = "button";
+        b.disabled = delta < 0 ? !entry.shot : entry.shot >= MAX_SHOT;
+        b.setAttribute("aria-label", `${entry.name}: ekstra shot ${verb}`);
+        b.onclick = () => changeShot(entry.key, delta);
+        box.append(b);
+      }
+      box.insertBefore(count, box.lastChild);
+      row.append(label, box);
+      return row;
+    }
+    function changeShot(key, delta) {
+      const entry = lineOf(key), qty = cart[key];
+      if (!entry || !qty) return;
+      const shot = entry.shot + delta;
+      if (shot < 0 || shot > MAX_SHOT) return;
+      const next = cartKey(entry.item.id, entry.milk, shot);
+      if (qty > 1 && !cart[next] && Object.keys(cart).length >= 30) return toast("Bir siparişte en fazla 30 çeşit olabilir");
+      if ((cart[next] || 0) >= 20) return toast("Aynı üründen en fazla 20 tane eklenebilir");
+      // Satırda birden çok bardak varsa biri ayrılır ve hemen altına yazılır; sıra bozulmaz
+      const merged = Boolean(cart[next]), rows = [];
+      for (const [k, q] of Object.entries(cart)) {
+        if (k !== key) rows.push([k, k === next ? q + 1 : q]);
+        else {
+          if (qty > 1) rows.push([k, q - 1]);
+          if (!merged) rows.push([next, 1]);
+        }
+      }
+      cart = Object.fromEntries(rows);
+      lastDir = { "": "up" }; // toplam kayarak değişsin
+      if (qty > 1) lastDir[key] = "down";
+      if (merged) lastDir[next] = "up"; else lastShot = { key: next, from: entry.shot };
+      if (qty > 1 && !merged) toast(`1 ${entry.item.name} ayrıldı, diğerleri aynı kaldı`);
+      saveCart();
+      renderMenu();
     }
 
     function changeQty(id, delta) {

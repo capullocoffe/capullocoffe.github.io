@@ -259,6 +259,53 @@
     .themeGrid button::after { content: ""; width: 20px; height: 20px; margin-left: auto; border-radius: 6px; background: var(--accent); }
     .themeGrid button.active { outline: 3px solid var(--accent); outline-offset: 2px; }
 
+    /* ---- Garson siparişi ve masa değiştirme ---- */
+    .seat.tappable { cursor: pointer; }
+    .seat.tappable:hover { background: var(--card-2); }
+    .seatHead:focus-visible { outline-offset: -3px; }
+    .seatBody > .addHint { margin: auto; color: var(--muted); font-size: 15px; font-weight: 600; }
+    .tableMenu { display: grid; gap: 10px; width: min(360px, 100%); }
+    .tableMenu h3 { margin-bottom: 6px; }
+    .tableMenu button { min-height: 56px; font-size: 17px; }
+    .moveBox { width: min(560px, 100%); }
+    .moveBox h4 { margin: 18px 0 8px; font-size: 16px; }
+    .moveGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .moveGrid button { display: grid; gap: 2px; min-height: 64px; padding: 6px; border-color: var(--border); background: var(--card-2); color: var(--text); }
+    .moveGrid strong { font-size: 22px; line-height: 1; }
+    .moveGrid span { font-size: 13px; font-weight: 500; }
+    .moveGrid .busy { background: var(--open); color: var(--on-state); }
+    .moveBox .closeDetail { margin-top: 20px; }
+    .entryBox { display: grid; grid-template-columns: minmax(0, 1fr) 350px; width: min(1120px, 100%); height: min(820px, 94vh); padding: 0; overflow: hidden; }
+    .entryMenu, .entryCart { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 20px; }
+    .entryCart { border-left: 1px solid var(--border); background: var(--bg); }
+    .entryCats { display: flex; flex-wrap: wrap; gap: 6px; }
+    .entryCats button { min-height: 40px; padding: 7px 12px; border-color: var(--border); background: transparent; color: var(--text); font-size: 14px; }
+    .entryCats .active { background: var(--accent); color: var(--on-accent); }
+    .entryGrid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-content: start; gap: 8px; min-height: 0; padding: 2px; overflow-y: auto; }
+    .entryGrid button { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 78px; padding: 10px 12px; border-color: var(--border); background: var(--card-2); color: var(--text); text-align: left; overflow-wrap: anywhere; }
+    .entryGrid small { color: var(--muted); font-size: 14px; font-weight: 500; }
+    .entryGrid .picked { border-color: var(--accent); }
+    .entryGrid b { position: absolute; right: 8px; bottom: 8px; min-width: 28px; padding: 4px 7px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-size: 15px; text-align: center; }
+    .entryLines { flex: 1; min-height: 0; overflow-y: auto; }
+    .entryLine { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .entryName { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+    .entryName small { display: block; color: var(--muted); font-weight: 400; }
+    .entryShot { color: var(--muted); font-size: 14px; }
+    .entryStep { display: flex; align-items: center; }
+    .entryStep button { width: 44px; padding: 0; font-size: 20px; }
+    .entryStep b { min-width: 34px; font-size: 17px; text-align: center; font-variant-numeric: tabular-nums; }
+    .entryCart .total { padding: 4px 0 0; border: 0; }
+    .entryCart .total strong { font-size: 24px; }
+    .entryCart > .btn-ok { min-height: 54px; font-size: 17px; }
+    @media (max-width: 860px) {
+      .entryBox { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 5fr) minmax(0, 7fr); height: 96vh; }
+      .entryMenu, .entryCart { gap: 8px; padding: 12px; }
+      .entryCart { border-left: 0; border-top: 1px solid var(--border); }
+      .entryCats { flex: none; flex-wrap: nowrap; overflow-x: auto; }
+      .entryCats button { flex: none; }
+      .entryCart > button { min-height: 46px !important; }
+    }
+
     /* ---- Menü ---- */
     #menuSearchRow { display: flex; gap: 10px; }
     #menuSearch { flex: 1; min-height: 50px; background: var(--card); }
@@ -327,7 +374,7 @@
     .call button { background: var(--on-accent); color: var(--accent); }
 
     /* ---- Geri al ---- */
-    #undoBar { position: fixed; z-index: 60; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; max-width: calc(100% - 24px); padding: 9px 9px 9px 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--card-2); box-shadow: 0 12px 40px rgba(0,0,0,.45); font-weight: 600; }
+    #undoBar { position: fixed; z-index: 45; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; max-width: calc(100% - 24px); padding: 9px 9px 9px 18px; border: 1px solid var(--border); border-radius: 12px; background: var(--card-2); box-shadow: 0 12px 40px rgba(0,0,0,.45); font-weight: 600; }
 
     /* ---- Hazırlık listesi ve masa kartları ---- */
     .prepBox { width: min(560px, 100%); }
@@ -749,7 +796,7 @@
         (danger && cancelBtn ? cancelBtn : okBtn).focus();
       });
     }
-    const notify = message => ask({ title: "Uyarı", message, cancel: "" });
+    const notify = (message, title = "Uyarı") => ask({ title, message, cancel: "" });
 
     // ---- Yanlışlıkla "Teslim Edildi" denirse birkaç saniye içinde geri alınır ----
     let undoTimer = null;
@@ -1447,7 +1494,201 @@
         }
       }
       card.append(head, body, foot);
+      // Masaya (düğmeler dışında) dokununca sipariş girilir ya da masa değiştirilir
+      if (all.length || ALL_TABLES.includes(name)) {
+        card.classList.add("tappable");
+        head.tabIndex = 0;
+        head.setAttribute("role", "button");
+        head.setAttribute("aria-label", `${name}: ${all.length ? "sipariş gir ya da masayı değiştir" : "sipariş gir"}`);
+        head.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tableMenu(name); } });
+        card.addEventListener("click", e => { if (!e.target.closest("button")) tableMenu(name); });
+        if (!all.length) body.replaceChildren(el("div", "addHint", "+ Sipariş gir"));
+      }
       return card;
+    }
+
+    // ---- Masaya dokununca: sipariş gir ya da masayı değiştir ----
+    // Ekran yenilense de açık kalan pencere. tryClose, Esc ve dışarı dokunma ile çağrılır.
+    function ownWindow(className, title, canClose = () => true) {
+      const overlay = el("div", "overlay own"), box = el("div", "modal " + className);
+      box.setAttribute("role", "dialog");
+      box.setAttribute("aria-modal", "true");
+      box.setAttribute("aria-label", title);
+      overlay.tryClose = async () => { if (await canClose()) overlay.remove(); };
+      overlay.addEventListener("click", e => { if (e.target === overlay) overlay.tryClose(); });
+      overlay.append(box);
+      document.body.append(overlay);
+      return { box, close: () => overlay.remove(), tryClose: overlay.tryClose };
+    }
+    const ALL_TABLES = ZONES.flatMap(z => Array.from({ length: z.count }, (_, i) => `${z.name} ${i + 1}`));
+    const openOrders = name => orders.filter(o => !o.closed_at && tableName(o) === name);
+    const isBusy = name => openOrders(name).length > 0 || openPayments(name).length > 0;
+
+    function tableMenu(name) {
+      const canOrder = ALL_TABLES.includes(name);
+      if (!openOrders(name).length) { if (canOrder) orderEntry(name); return; }
+      const { box, close } = ownWindow("tableMenu", name);
+      box.append(el("h3", "", name));
+      if (canOrder) box.append(button("Sipariş Gir", "btn-ok", () => { close(); orderEntry(name); }));
+      box.append(button("Masayı Değiştir", "btn-ghost", () => { close(); moveDialog(name); }), button("Kapat", "btn-ghost", close));
+      box.querySelector("button").focus();
+    }
+
+    function moveDialog(from) {
+      const { box, close } = ownWindow("moveBox", `${from} nereye taşınsın?`);
+      box.append(el("h3", "", `${from} nereye taşınsın?`), el("p", "", "Siparişler, hesap ve alınan ödemeler birlikte taşınır."));
+      for (const zone of ZONES) {
+        const grid = el("div", "moveGrid");
+        for (let i = 1; i <= zone.count; i++) {
+          const to = `${zone.name} ${i}`, busy = isBusy(to);
+          const b = button("", busy ? "busy" : "", () => moveTable(from, to, close));
+          b.append(el("strong", "", String(i)), el("span", "", to === from ? "Şu an" : busy ? "Dolu" : "Boş"));
+          b.setAttribute("aria-label", `${to}, ${busy ? "dolu" : "boş"}`);
+          b.disabled = to === from;
+          grid.append(b);
+        }
+        box.append(el("h4", "", zone.name), grid);
+      }
+      box.append(button("Vazgeç", "btn-ghost closeDetail", close));
+    }
+
+    async function moveTable(from, to, close) {
+      const merge = isBusy(to);
+      const sure = await ask(merge
+        ? { title: `${to} dolu. Hesaplar birleşsin mi?`, message: `${from} ve ${to} tek hesap olur. Birleşen hesap sonradan ayrılamaz.`, ok: "Hesapları Birleştir", danger: true }
+        : { title: `${from} masası ${to} masasına taşınsın mı?`, ok: "Taşı" });
+      if (!sure) return;
+      if (!await callDb("capullo_move_table", { p_from: from, p_to: to, p_merge: merge }, "Masa değiştirilemedi")) return;
+      close();
+      notify(`Müşteri telefondan yeniden sipariş verecekse ${to} masasındaki QR'ı okutsun. Eski sayfadan verirse sipariş ${from} masasına düşer.`, merge ? `${from}, ${to} ile birleşti` : `${from} → ${to} taşındı`);
+    }
+
+    // Garsonun sipariş girdiği pencere
+    const MAX_SHOT = 3;
+    async function orderEntry(table) {
+      const cart = new Map(); // "ürün no~shot sayısı" → adet
+      let category = null, query = "", sending = false, pending = null;
+      const { box, close, tryClose } = ownWindow("entryBox", `${table} için sipariş`, async () =>
+        !sending && (!cart.size || await ask({ title: "Sipariş gönderilmedi. Çıkılsın mı?", message: "Seçtiğin ürünler silinir.", ok: "Çık", cancel: "Siparişe Dön", danger: true })));
+
+      const left = el("div", "entryMenu"), right = el("div", "entryCart");
+      const search = el("input"), cats = el("div", "entryCats"), grid = el("div", "entryGrid");
+      search.type = "search"; search.placeholder = "Ürün ara"; search.autocomplete = "off";
+      search.setAttribute("aria-label", "Ürün ara");
+      const note = el("input"), lines = el("div", "entryLines"), sum = el("strong", "", money(0));
+      note.maxLength = 500; note.placeholder = "Sipariş notu"; note.setAttribute("aria-label", "Sipariş notu");
+      const total = el("div", "total"), send = button("Siparişi Gir", "btn-ok", submit);
+      total.append(el("span", "", "Toplam"), sum);
+      left.append(search, cats, grid);
+      right.append(el("h3", "", table), lines, note, total, send, button("Vazgeç", "btn-ghost", tryClose));
+      box.append(left, right);
+
+      const shotItem = () => menuData.find(m => m.option_for === "shot" && !m.sold_out);
+      const lineOf = key => {
+        const [id, shot] = key.split("~"), item = menuData.find(m => m.id === id), count = Number(shot);
+        return { id, item, shot: count, price: (Number(item?.price) || 0) + count * (Number(shotItem()?.price) || 0) };
+      };
+      const change = (key, d) => {
+        if (d > 0 && !cart.has(key) && cart.size >= 30) return notify("Bir siparişte en fazla 30 çeşit olabilir.");
+        const qty = Math.min(20, (cart.get(key) || 0) + d);
+        if (qty > 0) cart.set(key, qty); else cart.delete(key);
+        drawCart(); drawMenu();
+      };
+      // Her dokunuş tek bardağa bir shot ekler; satırda birden çok bardak varsa biri ayrılır
+      const changeShot = (key, d) => {
+        const { id, shot } = lineOf(key), next = `${id}~${shot + d}`, qty = cart.get(key);
+        if (shot + d < 0 || shot + d > MAX_SHOT || (cart.get(next) || 0) >= 20 || (qty > 1 && !cart.has(next) && cart.size >= 30)) return;
+        const old = [...cart], merged = cart.has(next);
+        cart.clear();
+        for (const [k, q] of old) {
+          if (k !== key) cart.set(k, k === next ? q + 1 : q);
+          else { if (q > 1) cart.set(k, q - 1); if (!merged) cart.set(next, 1); }
+        }
+        drawCart();
+      };
+      const stepper = (name, value, onChange, max) => {
+        const node = el("div", "entryStep"), minus = button("−", "btn-ghost", () => onChange(-1)), plus = button("+", "btn-ghost", () => onChange(1));
+        minus.setAttribute("aria-label", name + " azalt"); plus.setAttribute("aria-label", name + " ekle");
+        minus.disabled = !value; plus.disabled = value >= max;
+        node.append(minus, el("b", "", String(value)), plus);
+        return node;
+      };
+
+      function drawCart() {
+        let amount = 0;
+        const scroll = lines.scrollTop;
+        lines.replaceChildren(...[...cart].map(([key, qty]) => {
+          const line = lineOf(key), row = el("div", "entryLine"), name = el("div", "entryName", line.item.name);
+          amount += qty * line.price;
+          name.append(el("small", "", money(qty * line.price)));
+          row.append(name, stepper(line.item.name, qty, d => change(key, d), 20));
+          if (line.item.options?.includes("shot") && shotItem()) {
+            const label = el("div", "entryShot", "Ekstra shot");
+            row.append(label, stepper(`${line.item.name}, ${line.shot} ekstra shot: shot`, line.shot, d => changeShot(key, d), MAX_SHOT));
+          }
+          return row;
+        }));
+        if (!cart.size) lines.append(el("div", "muted", "Ürünlere dokunarak ekle."));
+        lines.scrollTop = scroll;
+        sum.textContent = money(amount);
+        send.disabled = !cart.size || sending;
+      }
+
+      function drawMenu() {
+        const names = [...new Set(menuData.map(m => m.category))], words = plain(query).split(/\s+/).filter(Boolean);
+        if (!names.includes(category)) category = names[0] ?? null;
+        cats.replaceChildren(...names.map(n => button(n, !words.length && n === category ? "active" : "", () => { category = n; query = search.value = ""; drawMenu(); grid.scrollTop = 0; })));
+        const visible = menuData.filter(m => words.length ? words.every(w => plain(`${m.name} ${m.category}`).includes(w)) : m.category === category);
+        grid.replaceChildren(...visible.map(m => {
+          const qty = [...cart].reduce((n, [key, q]) => n + (key.split("~")[0] === m.id ? q : 0), 0);
+          const b = button("", qty ? "picked" : "", () => change(m.id + "~0", 1));
+          b.append(el("span", "", m.name), el("small", "", m.sold_out ? "Tükendi" : money(m.price)));
+          if (qty) b.append(el("b", "", String(qty)));
+          b.setAttribute("aria-label", `${m.name} ekle`);
+          b.disabled = m.sold_out;
+          return b;
+        }));
+        if (!visible.length) grid.append(el("div", "muted", menuData.length ? "Aramanla eşleşen ürün yok." : "Menü yükleniyor…"));
+      }
+
+      // Yanıtı kaybolan deneme aslında kaydedildi mi?
+      async function arrived() {
+        const { data, error } = await sb.from("orders").select("id").eq("id", pending.id);
+        if (error) throw error;
+        return data.length > 0;
+      }
+      async function submit() {
+        if (sending || !cart.size) return;
+        sending = true; send.disabled = true; send.textContent = "Gönderiliyor…";
+        const args = { p_table: table, p_items: [...cart].map(([key, qty]) => { const l = lineOf(key); return { id: l.id, qty, ...(l.shot && { shot: l.shot }) }; }), p_note: note.value.trim() };
+        const key = JSON.stringify(args);
+        const finish = () => { flashing.add(pending.id); setTimeout(() => flashing.delete(pending.id), 1500); close(); return refreshOrders(); };
+        try {
+          if (pending && pending.key !== key) { // sonucu belirsiz denemeden sonra sipariş değiştirilmiş
+            if (await arrived()) { await finish(); return notify("Önceki deneme kaydedilmiş. Sonradan değiştirdiğin ürünler gönderilmedi, masadaki siparişi kontrol et."); }
+            pending = null;
+          }
+          pending ??= { key, id: "ORD-" + [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("") };
+          knownIds?.add(pending.id); // kendi girdiği sipariş için zil çalmasın
+          const { error } = await sb.rpc("capullo_staff_order", { p_id: pending.id, ...args });
+          if (error) throw error;
+          await finish();
+        } catch (error) {
+          console.error(error);
+          if (error.code !== "P0001" && pending && await arrived().catch(() => false)) return finish();
+          notify("Sipariş girilemedi: " + errText(error));
+        } finally {
+          sending = false; send.textContent = "Siparişi Gir"; send.disabled = !cart.size;
+        }
+      }
+
+      search.addEventListener("input", () => { query = search.value.trim(); drawMenu(); });
+      drawMenu(); drawCart();
+      const { data, error } = await sb.from("menu_items").select("*").order("sort");
+      if (!box.isConnected) return;
+      if (error) { close(); return notify("Menü okunamadı: " + errText(error)); }
+      menuData = data;
+      drawMenu(); drawCart();
     }
 
     // Bir masanın ayrıntısı: sipariş sipariş Hazırlanıyor / Teslim / İptal
@@ -1649,6 +1890,7 @@
 
     // Bölüm adreste tutulur: F5 aynı bölümde kalır, telefonun geri tuşu ana ekrana döner
     function showSection() {
+      document.querySelectorAll(".overlay.own").forEach(x => x.remove());
       if (pickedDay) pickDay(null); // bölüme her girişte bugün gösterilir
       document.body.dataset.view = section = location.hash === "#siparisler" ? "orders" : location.hash === "#yonetim" ? "manage" : "home";
       $("home").hidden = section !== "home";
@@ -2114,6 +2356,8 @@
       // Esc, en üstteki pencereyi kapatır (onay kutusu kendi Esc'ini kullanır)
       document.addEventListener("keydown", e => {
         if (e.key !== "Escape" || document.querySelector(".overlay.dialog")) return;
+        const own = [...document.querySelectorAll(".overlay.own")].pop();
+        if (own) return own.tryClose();
         if (payState) { payState = null; renderPay(); }
         else if (detailTable) { detailTable = null; renderDetail(); }
         else if (prepOpen) { prepOpen = false; renderPrep(); }
